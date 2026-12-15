@@ -36,10 +36,37 @@ const airports = source.split('\n').flatMap(line => {
 });
 const get = id => document.getElementById(id);
 const region = get('region');
-for (const country of new Set(airports.map(item => item.country))) {
-  const size = airports.filter(item => item.country === country).length;
-  region.add(new Option(country + ' (' + size + ')', country));
+const continents = new Map([
+  ['아시아', '대한민국 일본 중국 홍콩 마카오 대만 몽골 싱가포르 인도네시아 말레이시아 미얀마 캄보디아 네팔 베트남 필리핀 태국 우즈베키스탄 이스라엘 아랍에미리트 인도 스리랑카 몰디브'],
+  ['유럽', '체코 독일 오스트리아 스페인 스위스 크로아티아 프랑스 영국 터키 헝가리 네덜란드 포르투갈 이탈리아 러시아'],
+  ['북아메리카', '미국 캐나다'],
+  ['오세아니아', '호주 뉴질랜드 피지 팔라우']
+]);
+const continentByCode = new Map([
+  ['VVO', '아시아'], ['IKT', '아시아'],
+  ['GUM', '오세아니아'], ['HNL', '오세아니아']
+]);
+const ranges = new Map([['', airports]]);
+function addRanges(label, entries) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const [name, items] of entries) {
+    const key = label + ':' + name;
+    ranges.set(key, items);
+    group.append(new Option(name + ' (' + items.length + ')', key));
+  }
+  region.append(group);
 }
+addRanges('대륙별', [...continents].map(([name, countries]) => {
+  const countryNames = new Set(countries.split(' '));
+  return [name, airports.filter(item => {
+    const continent = continentByCode.get(item.code);
+    return continent ? continent === name : countryNames.has(item.country);
+  })];
+}));
+addRanges('국가별', [...new Set(airports.map(item => item.country))].map(country =>
+  [country, airports.filter(item => item.country === country)]
+));
 function shuffle(items) {
   const shuffled = [...items];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -54,7 +81,7 @@ function screen(id) {
 const cityLabel = item => item.city + ' · ' + item.country;
 let scope, questions, index, missed, locked;
 get('start').onclick = () => {
-  scope = airports.filter(item => !region.value || item.country === region.value);
+  scope = ranges.get(region.value);
   const count = get('count').value;
   const mode = get('mode').value;
   const selected = shuffle(scope).slice(0, count === 'all' ? scope.length : Number(count));
