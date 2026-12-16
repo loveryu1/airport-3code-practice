@@ -57,13 +57,17 @@ function addRanges(label, entries) {
   }
   region.append(group);
 }
-addRanges('대륙별', [...continents].map(([name, countries]) => {
+const continentRanges = [...continents].map(([name, countries]) => {
   const countryNames = new Set(countries.split(' '));
   return [name, airports.filter(item => {
     const continent = continentByCode.get(item.code);
     return continent ? continent === name : countryNames.has(item.country);
   })];
-}));
+});
+addRanges('대륙별', [
+  ['대륙별 전체', continentRanges.flatMap(([, items]) => items)],
+  ...continentRanges
+]);
 addRanges('국가별', [...new Set(airports.map(item => item.country))].map(country =>
   [country, airports.filter(item => item.country === country)]
 ));
